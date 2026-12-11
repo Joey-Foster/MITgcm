@@ -39,17 +39,16 @@ def comparison_plot(times, values, legends, ylabel, title, save):
     # legends is a list of length 3
     # ylabel, title, and save are strings
     # (cba to do proper type hinting)
+    styles = [{'c': 'k'}, {'c': 'orange', 'ls': '--'}, {'c': 'b', 'ls': '-.'}]
     plt.figure()
     for i, time in times.items():
         val = values[i]
-        plt.plot(time, val, label=f'{legends[i]}')
+        plt.plot(time, val, label=f'{legends[i]}', **styles[i])
         
     if args.time_axis == 'seconds':
         plt.xlabel('Time [s]')
-    elif args.time_axis =='ND_diff':
+    elif args.time_axis =='ND_diff_L' or args.time_axis == 'ND_diff_S':
         plt.xlabel(r'$t^*$ [$t \cdot \kappa/L^2$]')
-    elif args.time_axis == 'ND_advec':
-        plt.xlabel(r'$t^*$ [$t \cdot U/L$]')
     plt.legend()
     plt.ylabel(ylabel)
     plt.title(title)
@@ -238,7 +237,8 @@ if __name__ == "__main__":
     parser.add_argument('--on', help="Path to coarse smooth bathymetry state_global.nc file "
                         "with my custom package", required=True, metavar='path/to/file')
     parser.add_argument('--time-axis', help='Choose what time axis to use for plotting. '
-                        'Choose from [seconds,ND_diff,ND_advec]', required=True, metavar='seconds|ND_diff|ND_advec')
+                        'Choose from [seconds,ND_diff_L,ND_diff_S]', default='seconds', 
+                        metavar='seconds|ND_diff_L|ND_diff_S')
     parser.add_argument('--coarsen',help='coarsen the highres truth data with a given '
                         'linear scale factor',type=int, metavar='LSF')
     
@@ -268,17 +268,16 @@ if __name__ == "__main__":
     
     if args.time_axis == 'seconds':
         tau = 1 # [-]
-    elif args.time_axis =='ND_diff':
+    elif args.time_axis =='ND_diff_L':
+        # hardcoded !!!
         backgroundK = 1 # [m^2/s]
-        dx = np.diff(ds_off['X'].values).mean()
-        dz = ds_off['Z'].values[0] - ds_off['Z'].values[1]
-        tau = (dx*dz) / backgroundK # [s]
-    elif args.time_axis =='ND_advec':
-        u = ds_off['U'].interp(Xp1=ds_off['Temp'].X).values
-        w = ds_off['W'].values 
-        speed = np.sqrt(u**2 + w**2).mean() # [m/s]
-        dx = np.diff(ds_off['X'].values).mean()
-        tau = dx / speed # [s]
+        L = 1000 # [m]
+        tau = L**2 / backgroundK # [s]
+    elif args.time_axis =='ND_diff_S':
+        # hardcoded !!!
+        backgroundK = 1 # [m^2/s]
+        dx = np.diff(ds_off['X'].values).mean() # [m]
+        tau = dx**2 / backgroundK # [s]
     else:
         raise Exception('Unknown --time-axis selection. See --help.')
     times = {k:v/tau for k,v in times.items()}
