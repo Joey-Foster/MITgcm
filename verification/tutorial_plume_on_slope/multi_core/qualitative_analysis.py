@@ -16,6 +16,8 @@ parser.add_argument('--coarsen',help='coarsen the highres truth data with a give
                     'linear scale factor',type=int)
 args=parser.parse_args()
 
+X_max = 6400 # tidy this up later
+
 datasets = {}
 thetas = {}
 for flag, path in vars(args).items():
@@ -23,15 +25,15 @@ for flag, path in vars(args).items():
         datasets[flag] = xr.open_dataset(path, chunks={})
         if flag == 'truth' and args.coarsen:
             datasets[flag] = datasets[flag].coarsen(X=args.coarsen, Z=args.coarsen).mean()
-        thetas[flag] = datasets[flag]['Temp'].sel(X=slice(0,3000))
+        thetas[flag] = datasets[flag]['Temp'].sel(X=slice(0,X_max))
 
 if len(set([datasets[flag]['T'].values[-1] for flag, path in vars(args).items() if type(path) is str])) != 1:
     print('Warning: Datasets do not share a common end time.\n'
           'Defaulting to "highres" dataset time axis.')
 time = datasets['truth']['T'].values
 
-vmin = thetas['off'].isel(T=-1).min().values
-vmax = thetas['off'].isel(T=-1).max().values
+vmin = thetas['off'].sel(T=time[-1]).min().values
+vmax = thetas['off'].sel(T=time[-1]).max().values
 
 min_cutoff = 0.9 # a small % of values are much colder than the rest
                  # which makes the colourbar unhelpful 
@@ -50,12 +52,12 @@ ax[0].set_xlabel('X [m]')
 ax[0].set_ylabel('Depth [m]')
 ax[0].set_title('Multiscale bathymetry\n("truth")')
 
-thetas['off'].isel(T=-1).plot(ax=ax[1], **plotting_customisation)
+thetas['off'].sel(T=time[-1]).plot(ax=ax[1], **plotting_customisation)
 ax[1].set_xlabel('X [m]')
 ax[1].set_ylabel('')
 ax[1].set_title('Smooth bathymetry\n (homog OFF)')
 
-thetas['on'].isel(T=-1).plot(ax=ax[2], **plotting_customisation)
+thetas['on'].sel(T=time[-1]).plot(ax=ax[2], **plotting_customisation)
 ax[2].set_xlabel('X [m]')
 ax[2].set_ylabel('')
 ax[2].set_title('Smooth bathymetry\n (homog ON)')

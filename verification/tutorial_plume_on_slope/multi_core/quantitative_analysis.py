@@ -27,12 +27,16 @@ def CheckEndTimes(datasets):
     times = {}
     for i, ds in enumerate(datasets):
         times[i] = ds['T'].values
+        
     if len(set( [t[-1] for t in times.values()] )) != 1:
+        print('ENd time conflict:')
         for t in times.values():
             print(t[-1])
-        raise Exception('End time conflict')
-    else:
-        return times
+        print("Defaulting to 'highres' dataset time axis")
+        for i in [1,2]:
+            times[i] = times[i][:np.searchsorted(times[i], times[0][-1], side='right')]
+            
+    return times
         
 def comparison_plot(times, values, legends, ylabel, title, save):
     # times and values are dictionaries of size (3, len(ds['T'].values))
