@@ -15,13 +15,13 @@ def write_binary(path, array):
             np.asarray(array, dtype=prec).ravel(order='F').tofile(fid)
 
 #%% PARAMS TO CHANGE:
-nx = 320
+nx = 80 # default is 320
 ny = 1
-nz = 60
+nz = 15 # default is 60
 
-highres_sf = 25
+highres_sf = 15
 
-delta = 10 # (meters)
+delta = 50 # (meters)
 
 #############################################
 #      dimensionLESS parameterisation:      #
@@ -34,8 +34,8 @@ delta = 10 # (meters)
 #  variable 'delta' plays the role of ε     #
 #############################################
 
-is_multiscale = True
-is_coarse = False
+is_multiscale = False
+is_coarse = True
 write_output = True
 
 #%% PARAMS TO NOT CHANGE (unless you really want to)
@@ -154,7 +154,8 @@ for i in range(nx):
             d[i, j] = ramp(i, j)
         else:
             pert[i,j] = delta * np.sin(2*np.pi*x[i] / delta)
-            d[i, j] = ramp(i, j) + pert[i,j]/10
+            d[i, j] = ramp(i, j) + pert[i,j]/50 #<- REMEMBER TO CHANGE THIS IN
+                                                #   g0_functions.F AS WELL !!!
 
 d[0, :] = 0.0
 
