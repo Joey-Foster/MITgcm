@@ -15,9 +15,9 @@ def write_binary(path, array):
             np.asarray(array, dtype=prec).ravel(order='F').tofile(fid)
 
 #%% PARAMS TO CHANGE:
-nx = 80 # default is 320
+nx = 320 # default is 320
 ny = 1
-nz = 15 # default is 60
+nz = 60 # default is 60
 
 highres_sf = 15
 
@@ -86,7 +86,7 @@ write_binary('dx.bin', dx)
 z = np.arange(-dz/2, -H-dz/2, -dz)
 
 # Heat flux
-Qo = 200
+Qo = 0 # default is 200
 
 xswitch = 2.50e3 + Lx / 2.0
 qwidth = 0.1e3
@@ -112,14 +112,30 @@ gravity = 9.81
 talpha = 2.0e-4
 N2 = 0.0
 Tz =  N2 / (gravity * talpha)
-
 # Temperature profile
-Tref = Tz * z - np.mean(Tz * z)
-#print('Tref =', ', '.join([f'{val:8.6g}' for val in Tref]))
+# Tref = Tz * z - np.mean(Tz * z)
+# print('Tref =', ', '.join([f'{val:8.6g}' for val in Tref]))
 
+# for k in range(nz):
+#     T[:, :, k] = T[:, :, k] + Tref[k]
+
+# Hacky blob stratification
+Tstrat = np.zeros((nx, nz))
 T = 0.01 * np.random.rand(nx, ny, nz)
-for k in range(nz):
-    T[:, :, k] = T[:, :, k] + Tref[k]
+blob = -0.1
+for i in range(nx):
+    for k in range(nz):
+        Tstrat[i,k] = blob if (x[i] < 500 and -150 < z[k] < -125 ) else 0
+        
+        T[i,:,k] = T[i,:,k] + Tstrat[i,k]
+
+plt.figure()
+plt.pcolormesh(x/1000, z, T[:,0,:].T, shading='nearest', cmap='jet')
+plt.colorbar(label=r'$\theta_0$ (degC)')
+plt.xlabel('x (km)')
+plt.ylabel('Depth (m)')
+plt.title('Initial temperature')
+plt.show()
 
 write_binary('T.init', T)
 
