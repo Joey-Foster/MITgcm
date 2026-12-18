@@ -8,6 +8,22 @@ from tqdm import tqdm
 import argparse
 from quantitative_analysis import compute_temperature_flux
 
+def basic_plot(t_idx, t, theta, _):
+    "For debugging - does not save output"
+    
+    fig, ax = plt.subplots(1,1,figsize=(10,5))
+    theta.isel(T=t_idx).plot(
+        cbar_kwargs={'label':r'$\theta$ [degC]'},
+        cmap = 'jet',
+        vmin = theta.isel(T=-1).min().values,
+        vmax = theta.isel(T=-1).max().values
+        )   
+    plt.title(f"Potential temperature at t={int(t)}s")
+    plt.xlabel('X [m]')
+    plt.ylabel('Depth [m]')
+    
+    return fig
+
 def create_qual_quant_fig(t_idx, t, theta, fluxes):
     
     fig, ax = plt.subplots(1,2,figsize=(15,5))
@@ -60,10 +76,11 @@ if __name__ == '__main__':
 
     ds = xr.open_dataset(args.d, chunks={})
 
-    theta = ds['Temp'].sel(X=slice(0,3000))
+    theta = ds['Temp'].sel(X=slice(0,4000))
     times = ds['T'].values
         
     x_pos = 1000
     fluxes = [compute_temperature_flux(ds, x_pos, i) for i in range(len(times))]
     
     export_animation(times, create_qual_quant_fig)
+    # export_animation(times, basic_plot)
