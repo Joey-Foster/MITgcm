@@ -121,8 +121,10 @@ Tz =  N2 / (gravity * talpha)
 
 # Hacky blob stratification
 Tstrat = np.zeros((nx, nz))
+np.random.seed(1729)
 T = 0.01 * np.random.rand(nx, ny, nz)
-blob = -0.1
+#blob = -0.1
+blob=0.0
 for i in range(nx):
     for k in range(nz):
         Tstrat[i,k] = blob if (x[i] < 500 and -150 < z[k] < -125 ) else 0
@@ -186,6 +188,11 @@ plt.grid(True)
 plt.show()
 
 write_binary('topog.slope', d)
+
+# wind
+tauMax = 1
+tau = tauMax*np.ones((nx,ny), dtype=np.float64)
+write_binary('windx_const.bin', tau)
 
 if write_output:
     with open('is_multiscale.txt', 'w') as file:
