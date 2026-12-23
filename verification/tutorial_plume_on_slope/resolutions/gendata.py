@@ -15,9 +15,9 @@ def write_binary(path, array):
             np.asarray(array, dtype=prec).ravel(order='F').tofile(fid)
 
 #%% PARAMS TO CHANGE:
-nx = 320 # default is 320
+nx = 80 # default is 320
 ny = 1
-nz = 60 # default is 60
+nz = 15 # default is 60
 
 highres_sf = 15
 
@@ -36,6 +36,8 @@ delta = 50 # (meters)
 
 is_multiscale = False
 is_coarse = True
+is_stratified = False
+is_windy = False
 write_output = True
 
 #%% PARAMS TO NOT CHANGE (unless you really want to)
@@ -86,7 +88,7 @@ write_binary('dx.bin', dx)
 z = np.arange(-dz/2, -H-dz/2, -dz)
 
 # Heat flux
-Qo = 0 # default is 200
+Qo = 0 if is_stratified or is_windy else 200 # default is 200
 
 xswitch = 2.50e3 + Lx / 2.0
 qwidth = 0.1e3
@@ -107,30 +109,32 @@ plt.show()
 
 write_binary('Qnet.forcing', Q)
 
-# Stratification
+# Initial Temperature profile
 gravity = 9.81
 talpha = 2.0e-4
 N2 = 0.0
 Tz =  N2 / (gravity * talpha)
-# Temperature profile
-# Tref = Tz * z - np.mean(Tz * z)
-# print('Tref =', ', '.join([f'{val:8.6g}' for val in Tref]))
+Tref = Tz * z - np.mean(Tz * z)
 
-# for k in range(nz):
-#     T[:, :, k] = T[:, :, k] + Tref[k]
-
-# Hacky blob stratification
-Tstrat = np.zeros((nx, nz))
 np.random.seed(1729)
 T = 0.01 * np.random.rand(nx, ny, nz)
-#blob = -0.1
-blob=0.0
-for i in range(nx):
-    for k in range(nz):
-        Tstrat[i,k] = blob if (x[i] < 500 and -150 < z[k] < -125 ) else 0
-        
-        T[i,:,k] = T[i,:,k] + Tstrat[i,k]
 
+if not is_stratified:
+    # default 
+    for k in range(nz):
+        T[:, :, k] = T[:, :, k] + Tref[k]
+else:
+    # Hacky blob stratification
+    Tstrat = np.zeros((nx, nz))
+    
+    blob = -0.1
+    for i in range(nx):
+        for k in range(nz):
+            Tstrat[i,k] = blob if (x[i] < 500 and -150 < z[k] < -125 ) else 0
+            
+            T[i,:,k] = T[i,:,k] + Tstrat[i,k]
+
+# visual check
 plt.figure()
 plt.pcolormesh(x/1000, z, T[:,0,:].T, shading='nearest', cmap='jet')
 plt.colorbar(label=r'$\theta_0$ (degC)')
@@ -190,17 +194,21 @@ plt.show()
 write_binary('topog.slope', d)
 
 # wind
-tauMax = 1
-tau = tauMax*np.ones((nx,ny), dtype=np.float64)
-write_binary('windx_const.bin', tau)
+if is_windy:
+    tauMax = 1
+    tau = tauMax*np.ones((nx,ny), dtype=np.float64)
+    write_binary('windx_const.bin', tau)
 
 if write_output:
-    with open('is_multiscale.txt', 'w') as file:
+    with open('setup.txt', 'w') as file:
         file.write('# Reminder file saved with input data generation script\n')
+        file.write(f'{is_coarse = }\n')
+        file.write(f'{is_stratified = }\n')
+        file.write(f'{is_windy = }\n')
         file.write(f'{is_multiscale = }\n')
         if is_multiscale: 
-            file.write(f'{delta = }m\n')
-            file.write(f"epsilon range: {np.max(delta/dx):.6f} to {np.min(delta/dx):.6f}\n")
+            file.write(f'\t{delta = }m\n')
+            file.write(f"\tepsilon range: {np.max(delta/dx):.6f} to {np.min(delta/dx):.6f}\n")
     
 print(f"dx range: {np.min(dx):.6f} to {np.max(dx):.6f} m")
 print(f"Temperature range: {np.min(T):.6f} to {np.max(T):.6f} degC")
