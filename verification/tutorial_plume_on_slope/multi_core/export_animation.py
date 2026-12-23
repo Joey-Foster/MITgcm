@@ -72,6 +72,7 @@ if __name__ == '__main__':
     
     parser = argparse.ArgumentParser()
     parser.add_argument('-d', help="Path to .nc file", required=True)
+    parser.add_argument('--type', help='Choose [default] or with [flux]', default='default')
     args=parser.parse_args()
 
     ds = xr.open_dataset(args.d, chunks={})
@@ -82,5 +83,10 @@ if __name__ == '__main__':
     x_pos = 1000
     fluxes = [compute_temperature_flux(ds, x_pos, i) for i in range(len(times))]
     
-    export_animation(times, create_qual_quant_fig)
-    # export_animation(times, basic_plot)
+    if args.type == 'default':
+        export_animation(times, basic_plot)
+    elif args.type == 'flux':
+        export_animation(times, create_qual_quant_fig)
+    else:
+        raise Exception('Unknown --type: Choose either default or flux')
+ 
